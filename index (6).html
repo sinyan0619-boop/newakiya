@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>空き家営業管理</title>
+<meta name="theme-color" content="#0f1117">
+<meta name="application-name" content="空き家営業管理">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --bg:#0f1117; --surface:#1a1d26; --surface2:#222532; --border:#2e3245;
+  --accent:#4f8cff; --accent2:#7c5cfc; --text:#e8eaf0; --muted:#6b7280; --muted2:#9ca3af;
+  --r:#ef4444; --r-bg:rgba(239,68,68,0.07); --r-bd:rgba(239,68,68,0.35);
+  --g:#22c55e; --g-bg:rgba(34,197,94,0.06); --g-bd:rgba(34,197,94,0.3);
+  --y:#f59e0b; --y-bg:rgba(245,158,11,0.06); --y-bd:rgba(245,158,11,0.3);
+  --o:#f97316;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Noto Sans JP',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;}
+
+/* LOGIN */
+#login-screen{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:1000;}
+.login-box{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:40px;width:380px;}
+.login-logo{font-size:1.4rem;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-align:center;margin-bottom:8px;}
+.login-sub{text-align:center;font-size:0.78rem;color:var(--muted);margin-bottom:30px;}
+.login-label{font-size:0.72rem;color:var(--muted);margin-bottom:5px;display:block;}
+.login-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:10px 13px;color:var(--text);font-family:inherit;font-size:0.85rem;margin-bottom:14px;}
+.login-input:focus{outline:none;border-color:var(--accent);}
+.login-btn{width:100%;padding:11px;background:var(--accent);color:white;border:none;border-radius:7px;font-size:0.88rem;font-family:inherit;cursor:pointer;font-weight:600;margin-top:4px;}
+.login-btn:hover{opacity:0.88;}
+.login-err{font-size:0.75rem;color:var(--r);text-align:center;margin-top:8px;display:none;}
+.login-users{margin-top:22px;padding-top:18px;border-top:1px solid var(--border);}
+.login-users-title{font-size:0.68rem;color:var(--muted);margin-bottom:10px;letter-spacing:0.1em;}
+.user-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;background:var(--surface2);border-radius:20px;font-size:0.75rem;color:var(--muted2);cursor:pointer;margin:3px;border:1px solid var(--border);transition:all 0.15s;}
+.user-chip:hover{border-color:var(--accent);color:var(--text);}
+
+/* APP LAYOUT */
+#app{display:none;}
+#app.show{display:grid;}
+.app{display:grid;grid-template-columns:260px 1fr;grid-template-rows:56px 1fr;height:100vh;overflow:hidden;}
+header{grid-column:1/-1;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:10px;}
+.logo{font-weight:700;font-size:0.95rem;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-right:6px;}
+.sep{flex:1;}
+.hstat{display:flex;align-items:center;gap:6px;padding:4px 10px;background:var(--surface2);border-radius:6px;font-size:0.7rem;color:var(--muted2);}
+.hstat strong{font-size:0.88rem;}
+.user-badge{display:flex;align-items:center;gap:7px;padding:5px 12px;background:var(--surface2);border-radius:6px;font-size:0.75rem;}
+.avatar{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:0.65rem;font-weight:700;}
+.btn-logout{padding:5px 11px;background:transparent;border:1px solid var(--border);border-radius:6px;color:var(--muted2);font-size:0.72rem;cursor:pointer;font-family:inherit;}
+.btn-logout:hover{border-color:var(--r);color:var(--r);}
+
+/* SIDEBAR */
+aside{background:var(--surface);border-right:1px solid var(--border);padding:12px 0;overflow-y:auto;}
+.s-sec{padding:0 10px;margin-bottom:18px;}
+.s-lbl{font-size:0.58rem;letter-spacing:0.2em;color:var(--muted);text-transform:uppercase;padding:0 7px;margin-bottom:5px;}
+.s-item{display:flex;align-items:center;gap:7px;padding:7px 9px;border-radius:6px;cursor:pointer;color:var(--muted2);font-size:0.76rem;transition:all 0.15s;}
+.s-item:hover,.s-item.active{background:var(--surface2);color:var(--text);}
+.pdot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.dot-r{background:var(--r);box-shadow:0 0 5px var(--r);}
+.dot-g{background:var(--g);box-shadow:0 0 5px var(--g);}
+.dot-y{background:var(--y);box-shadow:0 0 5px var(--y);}
+.dot-w{background:var(--muted);}
+.dot-ok{background:var(--g);}
+.dot-ng{background:var(--r);}
+.scnt{margin-left:auto;background:var(--surface2);padding:2px 6px;border-radius:8px;font-size:0.63rem;color:var(--muted);}
+.s-divider{height:1px;background:var(--border);margin:4px 10px 12px;}
+
+/* アコーディオンフィルター */
+.s-accordion{padding:0 10px;margin-bottom:18px;}
+.s-accordion-header{display:flex;align-items:center;justify-content:space-between;padding:6px 9px;border-radius:6px;cursor:pointer;color:var(--muted2);font-size:0.76rem;transition:all 0.15s;user-select:none;}
+.s-accordion-header:hover{background:var(--surface2);color:var(--text);}
+.s-accordion-header .s-lbl-inline{font-size:0.58rem;letter-spacing:0.2em;color:var(--muted);text-transform:uppercase;}
+.s-accordion-arrow{font-size:0.6rem;color:var(--muted);transition:transform 0.2s;}
+.s-accordion-arrow.open{transform:rotate(180deg);}
+.s-accordion-body{overflow:hidden;max-height:0;transition:max-height 0.25s ease;}
+.s-accordion-body.open{max-height:600px;}
+.s-accordion-active-label{font-size:0.68rem;color:var(--accent);padding:2px 9px;}
+
+/* MAIN */
+main{overflow-y:auto;padding:14px 18px;}
+
+/* MAIN TABS (所在地/所有者) */
+.main-tabs{display:flex;gap:0;background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:3px;margin-bottom:14px;width:fit-content;}
+.main-tab{padding:7px 22px;border-radius:7px;cursor:pointer;font-size:0.82rem;color:var(--muted2);border:none;background:none;font-family:inherit;font-weight:500;transition:all 0.15s;}
+.main-tab.active{background:var(--accent);color:white;}
+
+/* TOOLBAR */
+.toolbar{display:flex;gap:7px;margin-bottom:12px;align-items:center;flex-wrap:wrap;}
+.tabs{display:flex;gap:2px;background:var(--surface);padding:3px;border-radius:7px;}
+.tab{padding:5px 12px;border-radius:5px;cursor:pointer;font-size:0.72rem;color:var(--muted2);border:none;background:none;font-family:inherit;transition:all 0.15s;}
+.tab.active{background:var(--surface2);color:var(--text);}
+.search{flex:1;min-width:140px;background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:6px 11px;color:var(--text);font-family:inherit;font-size:0.76rem;}
+.search:focus{outline:none;border-color:var(--accent);}
+.btn-excel{padding:6px 12px;background:var(--g-bg);border:1px solid var(--g-bd);color:var(--g);border-radius:7px;font-size:0.72rem;font-family:inherit;cursor:pointer;font-weight:500;}
+.btn-excel:hover{background:rgba(34,197,94,0.12);}
+
+/* STATS */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;}
+.scard{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:11px 13px;}
+.scard-l{font-size:0.63rem;color:var(--muted);margin-bottom:4px;}
+.scard-v{font-size:1.4rem;font-weight:700;line-height:1;}
+.scard-s{font-size:0.62rem;color:var(--muted);margin-top:2px;}
+
+/* VIEW PANELS */
+.view{display:none;}
+.view.active{display:block;}
+
+/* PROPERTY CARDS */
+.plist{display:grid;gap:8px;}
+.pcard{border-radius:10px;border:1px solid var(--border);background:var(--surface);overflow:hidden;transition:transform 0.15s;}
+.pcard:hover{transform:translateY(-1px);}
+.pcard.pri-r{border-color:var(--r-bd);background:var(--r-bg);}
+.pcard.pri-g{border-color:var(--g-bd);background:var(--g-bg);}
+.pcard.pri-y{border-color:var(--y-bd);background:var(--y-bg);}
+.pcard.pri-r .stripe{background:var(--r);}
+.pcard.pri-g .stripe{background:var(--g);}
+.pcard.pri-y .stripe{background:var(--y);}
+.pcard.pri-w .stripe{background:var(--muted);}
+.card-inner{display:flex;}
+.stripe{width:4px;flex-shrink:0;}
+.cbody{padding:11px 14px;flex:1;}
+.ctop{display:flex;align-items:flex-start;gap:7px;margin-bottom:8px;}
+.cnum{font-size:0.63rem;color:var(--muted);background:var(--surface2);padding:2px 6px;border-radius:4px;flex-shrink:0;margin-top:1px;}
+.ctitle{font-weight:500;font-size:0.85rem;flex:1;line-height:1.4;}
+.pbadge{padding:2px 7px;border-radius:4px;font-size:0.63rem;font-weight:600;flex-shrink:0;}
+.pb-r{background:rgba(239,68,68,0.15);color:var(--r);}
+.pb-g{background:rgba(34,197,94,0.15);color:var(--g);}
+.pb-y{background:rgba(245,158,11,0.15);color:var(--y);}
+.pb-w{background:var(--surface2);color:var(--muted2);}
+.caddrs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;}
+.ablock{background:rgba(0,0,0,0.18);padding:7px 9px;border-radius:6px;}
+.albl{font-size:0.58rem;letter-spacing:0.1em;color:var(--muted);margin-bottom:2px;display:flex;align-items:center;gap:3px;}
+.adot{width:5px;height:5px;border-radius:50%;display:inline-block;}
+.adot-p{background:var(--accent);}
+.adot-o{background:var(--accent2);}
+.atext{font-size:0.73rem;line-height:1.5;}
+.cmeta{display:flex;align-items:center;gap:9px;font-size:0.67rem;color:var(--muted);margin-bottom:8px;flex-wrap:wrap;}
+.stag{padding:2px 6px;border-radius:4px;font-size:0.63rem;font-weight:500;}
+.st-u{background:rgba(107,114,128,0.2);color:var(--muted2);}
+.st-v{background:rgba(245,158,11,0.15);color:var(--y);}
+.st-n{background:rgba(79,140,255,0.15);color:var(--accent);}
+.st-ok{background:rgba(34,197,94,0.15);color:var(--g);}
+.st-ng{background:rgba(239,68,68,0.12);color:var(--r);}
+.cactions{display:flex;gap:5px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.05);flex-wrap:wrap;align-items:center;}
+
+/* 営業判定ボタン */
+.judge-row{display:flex;gap:5px;align-items:center;margin-bottom:8px;flex-wrap:wrap;}
+.judge-lbl{font-size:0.62rem;color:var(--muted);margin-right:2px;}
+.btn-judge{padding:4px 10px;border-radius:5px;font-size:0.68rem;cursor:pointer;border:1px solid var(--border);background:var(--surface2);color:var(--muted2);font-family:inherit;font-weight:500;transition:all 0.15s;}
+.btn-judge:hover{opacity:0.85;}
+.btn-judge.active-ok{background:rgba(34,197,94,0.2);border-color:var(--g);color:var(--g);}
+.btn-judge.active-ng{background:rgba(239,68,68,0.15);border-color:var(--r);color:var(--r);}
+.btn-judge.active-other{background:rgba(245,158,11,0.15);border-color:var(--y);color:var(--y);}
+
+.btn{padding:4px 10px;border-radius:5px;font-size:0.67rem;cursor:pointer;border:none;font-family:inherit;font-weight:500;transition:opacity 0.2s;}
+.btn:hover{opacity:0.8;}
+.btn-p{background:var(--accent);color:white;}
+.btn-gh{background:var(--surface2);color:var(--muted2);}
+.btn-s{background:rgba(34,197,94,0.15);color:var(--g);}
+
+/* REPORT PANEL */
+.rpanel{padding:0 14px;max-height:0;overflow:hidden;transition:max-height 0.3s ease,padding 0.3s;}
+.rpanel.show{max-height:600px;padding:0 14px 14px;}
+.rinner{border-top:1px solid rgba(255,255,255,0.06);padding-top:11px;}
+.rtitle{font-size:0.73rem;color:var(--muted2);font-weight:500;margin-bottom:9px;}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+.fg{display:grid;gap:3px;}
+.fg.full{grid-column:1/-1;}
+.flbl{font-size:0.62rem;color:var(--muted);}
+.fi,.fsel,.fta{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:6px 9px;color:var(--text);font-family:inherit;font-size:0.75rem;}
+.fi:focus,.fsel:focus,.fta:focus{outline:none;border-color:var(--accent);}
+.fta{resize:vertical;min-height:56px;}
+.fup{border:2px dashed var(--border);border-radius:7px;padding:12px;text-align:center;cursor:pointer;font-size:0.73rem;color:var(--muted);transition:all 0.2s;margin-top:7px;}
+.fup:hover{border-color:var(--accent);color:var(--accent);}
+.subrow{display:flex;gap:5px;justify-content:flex-end;margin-top:7px;}
+
+/* 所有者タブ */
+.owner-group{margin-bottom:20px;}
+.owner-group-title{font-size:0.72rem;font-weight:600;color:var(--muted2);padding:6px 10px;background:var(--surface2);border-radius:6px;margin-bottom:8px;display:flex;align-items:center;gap:8px;}
+.owner-group-cnt{background:var(--accent);color:white;padding:1px 7px;border-radius:8px;font-size:0.63rem;}
+
+/* MAP */
+.map-view{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+.map-header{padding:12px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.map-title{font-weight:500;font-size:0.88rem;}
+.map-legend{display:flex;gap:12px;margin-left:auto;flex-wrap:wrap;}
+.ml-item{display:flex;align-items:center;gap:4px;font-size:0.68rem;color:var(--muted2);}
+.ml-dot{width:9px;height:9px;border-radius:50%;}
+#map-container{height:500px;width:100%;}
+.map-loading{height:500px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:var(--muted);font-size:0.78rem;}
+.map-spinner{width:26px;height:26px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.map-info{padding:9px 18px;font-size:0.7rem;color:var(--muted);display:flex;align-items:center;gap:7px;border-top:1px solid var(--border);}
+.map-count{background:var(--surface2);padding:2px 8px;border-radius:8px;font-size:0.68rem;color:var(--text);}
+
+/* IMPORT */
+.import-view{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:22px;}
+.import-title{font-weight:500;font-size:0.95rem;margin-bottom:5px;}
+.import-sub{font-size:0.76rem;color:var(--muted);margin-bottom:20px;line-height:1.7;}
+.drop-zone{border:2px dashed var(--border);border-radius:10px;padding:36px;text-align:center;cursor:pointer;transition:all 0.2s;margin-bottom:18px;}
+.drop-zone:hover,.drop-zone.drag{border-color:var(--accent);background:rgba(79,140,255,0.05);}
+.drop-icon{font-size:2.2rem;margin-bottom:9px;}
+.drop-text{font-size:0.83rem;color:var(--muted2);margin-bottom:5px;}
+.drop-sub{font-size:0.7rem;color:var(--muted);}
+.import-format{background:var(--surface2);border-radius:8px;padding:14px;}
+.import-format-title{font-size:0.68rem;color:var(--muted);margin-bottom:9px;letter-spacing:0.1em;text-transform:uppercase;}
+.col-list{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;}
+.col-item{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:7px 10px;font-size:0.7rem;}
+.col-name{color:var(--accent);font-weight:500;margin-bottom:2px;}
+.col-desc{color:var(--muted);font-size:0.62rem;}
+.import-preview{margin-top:18px;display:none;}
+.preview-title{font-size:0.78rem;font-weight:500;margin-bottom:9px;color:var(--g);}
+.preview-table{width:100%;border-collapse:collapse;font-size:0.7rem;}
+.preview-table th{background:var(--surface2);padding:6px 9px;text-align:left;color:var(--muted);font-weight:500;border-bottom:1px solid var(--border);}
+.preview-table td{padding:6px 9px;border-bottom:1px solid rgba(255,255,255,0.04);color:var(--muted2);}
+.import-actions{display:flex;gap:7px;margin-top:12px;}
+.btn-import-confirm{padding:8px 18px;background:var(--g);color:white;border:none;border-radius:7px;font-size:0.78rem;font-family:inherit;cursor:pointer;font-weight:600;}
+
+/* NOTIF */
+.notif{position:fixed;bottom:16px;right:16px;background:var(--surface);border:1px solid var(--border);color:var(--text);padding:9px 14px;border-radius:8px;font-size:0.75rem;font-weight:500;transform:translateY(60px);opacity:0;transition:all 0.25s;z-index:9999;}
+.notif.show{transform:translateY(0);opacity:1;}
+
+/* Google Maps dark */
+.gm-style .gm-style-iw-c{background:#1a1d26!important;border:1px solid #2e3245!important;border-radius:8px!important;padding:0!important;box-shadow:0 4px 20px rgba(0,0,0,0.6)!important;}
+.gm-style .gm-style-iw-d{overflow:hidden!important;color:#e8eaf0!important;}
+.gm-style .gm-style-iw-tc::after{background:#1a1d26!important;}
+.map-iw{padding:13px 15px;min-width:200px;font-family:'Noto Sans JP',sans-serif;}
+.map-iw-num{font-size:0.63rem;color:#6b7280;margin-bottom:3px;}
+.map-iw-title{font-size:0.83rem;font-weight:500;color:#e8eaf0;line-height:1.4;}
+.map-iw-addr{font-size:0.7rem;color:#9ca3af;line-height:1.6;margin-top:5px;}
+.map-iw-badge{display:inline-block;padding:2px 7px;border-radius:4px;font-size:0.63rem;font-weight:600;margin-top:7px;}
+
+/* 空状態 */
+.empty-state{text-align:center;padding:48px 20px;color:var(--muted);font-size:0.82rem;}
+.empty-state-icon{font-size:2rem;margin-bottom:10px;opacity:0.5;}
+
+/* ===== MOBILE ===== */
+/* ハンバーガーボタン */
+.btn-menu{display:none;background:none;border:none;color:var(--text);font-size:1.2rem;cursor:pointer;padding:4px 8px;line-height:1;}
+/* ドロワーオーバーレイ */
+.drawer-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:100;}
+.drawer-overlay.show{display:block;}
+
+@media(max-width:768px){
+  /* レイアウト */
+  .app{grid-template-columns:1fr;grid-template-rows:52px 1fr;}
+  .btn-menu{display:block;}
+
+  /* サイドバー → ドロワー */
+  aside{
+    position:fixed;left:-280px;top:0;bottom:0;width:280px;z-index:200;
+    transition:left 0.25s ease;overflow-y:auto;padding-top:52px;
+  }
+  aside.open{left:0;}
+
+  /* ヘッダー */
+  header{padding:0 12px;gap:6px;}
+  .logo{font-size:0.85rem;}
+  .hstat{padding:3px 7px;font-size:0.65rem;}
+  .hstat strong{font-size:0.8rem;}
+  .user-badge{padding:4px 8px;font-size:0.7rem;}
+  .btn-logout{padding:4px 8px;font-size:0.68rem;}
+
+  /* メイン */
+  main{padding:10px 12px;}
+
+  /* メインタブ */
+  .main-tabs{width:100%;}
+  .main-tab{flex:1;padding:6px 10px;font-size:0.78rem;}
+
+  /* stats */
+  .stats-row{grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:10px;}
+  .scard{padding:9px 11px;}
+  .scard-v{font-size:1.2rem;}
+
+  /* ツールバー */
+  .toolbar{gap:5px;}
+  .tabs{flex:1;}
+  .tab{padding:5px 9px;font-size:0.68rem;}
+  .search{min-width:0;flex:1;}
+  .btn-excel{white-space:nowrap;font-size:0.68rem;padding:5px 9px;}
+
+  /* カード */
+  .caddrs{grid-template-columns:1fr;}
+  .cbody{padding:10px 12px;}
+  .ctitle{font-size:0.82rem;}
+  .judge-row{flex-wrap:wrap;gap:4px;}
+  .btn-judge{font-size:0.65rem;padding:4px 8px;}
+
+  /* マップ */
+  #map-container{height:380px;}
+  .map-loading{height:380px;}
+
+  /* インポート */
+  .drop-zone{padding:24px 16px;}
+  .col-list{grid-template-columns:1fr 1fr;}
+  .import-view{padding:16px;}
+
+  /* レポートパネル */
+  .frow{grid-template-columns:1fr;}
+
+  /* ログイン */
+  .login-box{width:90%;max-width:360px;padding:28px 20px;}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">⬡ 空き家営業管理</div>
+    <div class="login-sub">チームアカウントでログイン</div>
+    <label class="login-label">ユーザーID</label>
+    <input class="login-input" id="login-id" placeholder="例: kondo" value="kondo">
+    <label class="login-label">パスワード</label>
+    <input class="login-input" id="login-pw" type="password" value="1234">
+    <button class="login-btn" onclick="doLogin()">ログイン</button>
+    <div class="login-err" id="login-err">IDまたはパスワードが違います</div>
+    <div class="login-users">
+      <div class="login-users-title">クイックログイン（デモ用）</div>
+      <span class="user-chip" onclick="quickLogin('kondo','1234')">👤 近藤（管理者）</span>
+      <span class="user-chip" onclick="quickLogin('tanaka','1234')">👤 田中（営業）</span>
+      <span class="user-chip" onclick="quickLogin('yamada','1234')">👤 山田（営業）</span>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+<div class="app">
+
+<header>
+  <button class="btn-menu" onclick="toggleDrawer()" id="btn-menu">☰</button>
+  <div class="logo">⬡ 空き家営業管理</div>
+  <div class="sep"></div>
+  <div class="hstat">総件数 <strong id="hd-total">0</strong></div>
+  <div class="hstat">対象 <strong style="color:var(--g)" id="hd-ok">0</strong></div>
+  <div class="user-badge">
+    <div class="avatar" id="user-avatar">近</div>
+    <span id="user-name">近藤</span>
+  </div>
+  <button class="btn-logout" onclick="doLogout()">ログアウト</button>
+</header>
+
+<aside>
+  <!-- 月フィルター -->
+  <div class="s-sec">
+    <div class="s-lbl">月</div>
+    <div id="month-filters">
+      <div class="s-item active" onclick="filterMonth('all',this)">📅 すべての月 <span class="scnt" id="cnt-month-all">0</span></div>
+    </div>
+  </div>
+
+  <div class="s-divider"></div>
+
+  <!-- 物件所在区フィルター -->
+  <div class="s-sec" id="aside-location-section">
+    <div class="s-lbl">物件所在区</div>
+    <div id="location-ward-filters">
+      <div class="s-item active" onclick="filterLocationWard('all',this)">📍 すべての区 <span class="scnt" id="cnt-lward-all">0</span></div>
+    </div>
+  </div>
+
+  <!-- 所有者区フィルター（所在地タブ用・アコーディオン） -->
+  <div class="s-accordion" id="aside-owner-ward-section">
+    <div class="s-accordion-header" onclick="toggleOwnerWardAccordion()">
+      <span class="s-lbl-inline">所有者住所（区・県）</span>
+      <span id="owner-ward-active-label" class="s-accordion-active-label"></span>
+      <span class="s-accordion-arrow" id="owner-ward-arrow">▼</span>
+    </div>
+    <div class="s-accordion-body" id="owner-ward-body">
+      <div id="owner-ward-filters" style="padding-top:4px;">
+        <div class="s-item active" onclick="filterOwnerWard('all',this)">👤 すべて <span class="scnt" id="cnt-oward-all">0</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="s-divider"></div>
+
+  <!-- 優先度フィルター -->
+  <div class="s-sec">
+    <div class="s-lbl">優先度</div>
+    <div class="s-item active" onclick="filterP('all',this)">すべて <span class="scnt" id="cnt-all">0</span></div>
+    <div class="s-item" onclick="filterP('r',this)"><span class="pdot dot-r"></span>遠方県外 <span class="scnt" id="cnt-r">0</span></div>
+    <div class="s-item" onclick="filterP('g',this)"><span class="pdot dot-g"></span>近隣県外 <span class="scnt" id="cnt-g">0</span></div>
+    <div class="s-item" onclick="filterP('y',this)"><span class="pdot dot-y"></span>市内住所相違 <span class="scnt" id="cnt-y">0</span></div>
+    <div class="s-item" onclick="filterP('w',this)"><span class="pdot dot-w"></span>同一住所 <span class="scnt" id="cnt-w">0</span></div>
+  </div>
+
+  <div class="s-divider"></div>
+
+  <!-- 担当者 -->
+  <div class="s-sec">
+    <div class="s-lbl">担当者</div>
+    <div class="s-item active" onclick="filterUser('all',this)">👥 全員</div>
+    <div class="s-item" onclick="filterUser('kondo',this)">👤 近藤</div>
+    <div class="s-item" onclick="filterUser('tanaka',this)">👤 田中</div>
+    <div class="s-item" onclick="filterUser('yamada',this)">👤 山田</div>
+  </div>
+</aside>
+
+<main>
+  <!-- メインタブ切替 -->
+  <div class="main-tabs">
+    <button class="main-tab active" onclick="switchMainTab('location',this)">🏠 所在地</button>
+    <button class="main-tab" onclick="switchMainTab('owner',this)">👤 所有者</button>
+  </div>
+
+  <!-- ===== 所在地タブ ===== -->
+  <div id="main-location" class="main-panel">
+    <div class="stats-row">
+      <div class="scard"><div class="scard-l">総件数</div><div class="scard-v" id="stat-total">0</div><div class="scard-s">インポート済み</div></div>
+      <div class="scard"><div class="scard-l">✅ 営業対象</div><div class="scard-v" style="color:var(--g)" id="stat-ok">0</div><div class="scard-s">空き家確認済み</div></div>
+      <div class="scard"><div class="scard-l">❌ 営業対象外</div><div class="scard-v" style="color:var(--r)" id="stat-ng">0</div><div class="scard-s">他社・移住中</div></div>
+      <div class="scard"><div class="scard-l">⬜ 未確認</div><div class="scard-v" style="color:var(--muted2)" id="stat-unk">0</div><div class="scard-s">物件確認待ち</div></div>
+    </div>
+
+    <div class="toolbar">
+      <div class="tabs">
+        <button class="tab active" onclick="switchView('list',this)">📋 物件リスト</button>
+        <button class="tab" onclick="switchView('map',this);initMap()">🗺️ 地図</button>
+        <button class="tab" onclick="switchView('import',this)">📥 インポート</button>
+      </div>
+      <input class="search" id="search-input" placeholder="🔍 受付番号・住所で検索..." oninput="doSearch(this.value)">
+      <button class="btn-excel" onclick="switchView('import',document.querySelectorAll('.tab')[2])">📥 Excel取込</button>
+    </div>
+
+    <!-- LIST VIEW -->
+    <div class="view active" id="view-list">
+      <div class="plist" id="plist"></div>
+      <div class="empty-state" id="empty-list" style="display:none">
+        <div class="empty-state-icon">📋</div>
+        <div>Excelをインポートすると物件が表示されます</div>
+      </div>
+    </div>
+
+    <!-- MAP VIEW -->
+    <div class="view" id="view-map">
+      <div class="map-view">
+        <div class="map-header">
+          <div class="map-title">🗺️ 物件マップ</div>
+          <div class="map-legend">
+            <div class="ml-item"><span class="ml-dot" style="background:#ef4444"></span>遠方県外</div>
+            <div class="ml-item"><span class="ml-dot" style="background:#22c55e"></span>近隣県外</div>
+            <div class="ml-item"><span class="ml-dot" style="background:#f59e0b"></span>市内相違</div>
+            <div class="ml-item"><span class="ml-dot" style="background:#6b7280"></span>低優先</div>
+          </div>
+        </div>
+        <div id="map-container">
+          <div class="map-loading" id="map-loading">
+            <div class="map-spinner"></div>
+            <span>地図を読み込み中...</span>
+          </div>
+        </div>
+        <div class="map-info">
+          <span class="map-count" id="map-count">📍 0件</span>
+          <span style="margin-left:6px">住所から自動でピンを配置</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- IMPORT VIEW -->
+    <div class="view" id="view-import">
+      <div class="import-view">
+        <div class="import-title">📥 Excelから一括インポート</div>
+        <div class="import-sub">Excelをアップロードするだけで物件リストに追加されます。月・区は自動で取得してフィルターに追加されます。</div>
+        <div class="drop-zone" id="drop-zone"
+          ondragover="event.preventDefault();this.classList.add('drag')"
+          ondragleave="this.classList.remove('drag')"
+          ondrop="handleDrop(event)"
+          onclick="document.getElementById('file-input').click()">
+          <div class="drop-icon">📊</div>
+          <div class="drop-text">ここにExcelファイルをドラッグ＆ドロップ</div>
+          <div class="drop-sub">または クリックしてファイルを選択 (.xlsx, .xls, .csv)</div>
+          <input type="file" id="file-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleFile(this.files[0])">
+        </div>
+        <div class="import-format">
+          <div class="import-format-title">対応している列名</div>
+          <div class="col-list">
+            <div class="col-item"><div class="col-name">受付番号 / NO</div><div class="col-desc">第36783号 など</div></div>
+            <div class="col-item"><div class="col-name">日付 / 受付日</div><div class="col-desc">8月6日 など</div></div>
+            <div class="col-item"><div class="col-name">種別</div><div class="col-desc">土地 / 区建 など</div></div>
+            <div class="col-item"><div class="col-name">所在地 / 物件住所</div><div class="col-desc">物件の場所</div></div>
+            <div class="col-item"><div class="col-name">所有者住所</div><div class="col-desc">所有者の住所</div></div>
+            <div class="col-item"><div class="col-name">備考 / 氏名</div><div class="col-desc">メモ・所有者名</div></div>
+          </div>
+        </div>
+        <div class="import-preview" id="import-preview">
+          <div class="preview-title" id="preview-title"></div>
+          <div style="overflow-x:auto"><table class="preview-table" id="preview-table"></table></div>
+          <div class="import-actions">
+            <button class="btn btn-gh" onclick="cancelImport()">キャンセル</button>
+            <button class="btn-import-confirm" onclick="confirmImport()">✓ この内容でインポート</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 所有者タブ ===== -->
+  <div id="main-owner" class="main-panel" style="display:none">
+    <div style="margin-bottom:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <div style="font-size:0.78rem;color:var(--muted)">営業対象の物件を所有者住所（区）でグループ表示</div>
+      <div style="margin-left:auto;display:flex;gap:6px;">
+        <select class="fi" id="owner-month-filter" onchange="renderOwnerTab()" style="font-size:0.72rem;padding:5px 9px;">
+          <option value="all">すべての月</option>
+        </select>
+      </div>
+    </div>
+    <div id="owner-list"></div>
+    <div class="empty-state" id="empty-owner" style="display:none">
+      <div class="empty-state-icon">👤</div>
+      <div>所在地タブで「営業対象」にした物件がここに表示されます</div>
+    </div>
+  </div>
+</main>
+</div>
+</div>
+
+<div class="notif" id="notif"></div>
+<div class="drawer-overlay" id="drawer-overlay" onclick="closeDrawer()"></div>
+
+<script>
+// ===== CONFIG =====
+const PRI_COLORS = { r:'#ef4444', g:'#22c55e', y:'#f59e0b', w:'#6b7280' };
+const PRI_LABELS = { r:'🔴 遠方県外', g:'🟢 近隣県外', y:'🟡 市内相違', w:'⬜ 低優先' };
+const FAR  = ['東京','神奈川','埼玉','千葉','愛知','福岡','北海道','宮城','広島','静岡','新潟','沖縄'];
+const NEAR = ['滋賀','奈良','兵庫','三重','福井','和歌山','大阪'];
+
+const DARK_STYLE = [
+  {elementType:'geometry',stylers:[{color:'#1a1d26'}]},
+  {elementType:'labels.text.fill',stylers:[{color:'#9ca3af'}]},
+  {elementType:'labels.text.stroke',stylers:[{color:'#1a1d26'}]},
+  {featureType:'administrative.locality',elementType:'labels.text.fill',stylers:[{color:'#e8eaf0'}]},
+  {featureType:'poi',stylers:[{visibility:'off'}]},
+  {featureType:'road',elementType:'geometry.fill',stylers:[{color:'#2e3245'}]},
+  {featureType:'road.arterial',elementType:'geometry',stylers:[{color:'#38404f'}]},
+  {featureType:'road.highway',elementType:'geometry',stylers:[{color:'#3d4a6b'}]},
+  {featureType:'road.highway',elementType:'labels.text.fill',stylers:[{color:'#e8eaf0'}]},
+  {featureType:'transit',stylers:[{visibility:'off'}]},
+  {featureType:'water',elementType:'geometry',stylers:[{color:'#0f1117'}]},
+  {featureType:'water',elementType:'labels.text.fill',stylers:[{color:'#4f8cff'}]},
+];
+
+// ===== STATE =====
+// 全物件データを JS で管理
+let allProperties = [];
+let importData = [];
+let currentUser = null;
+
+// フィルター状態
+let activeMonth = 'all';
+let activeLocationWard = 'all';
+let activeOwnerWard = 'all';
+let activePri = 'all';
+let activeUser = 'all';
+let activeMainTab = 'location';
+
+// ===== USERS =====
+const USERS = {
+  kondo:  { name:'近藤', role:'管理者', pass:'1234' },
+  tanaka: { name:'田中', role:'営業',   pass:'1234' },
+  yamada: { name:'山田', role:'営業',   pass:'1234' },
+};
+
+function doLogin() {
+  const id = document.getElementById('login-id').value.trim();
+  const pw = document.getElementById('login-pw').value;
+  if (USERS[id] && USERS[id].pass === pw) loginSuccess(id);
+  else document.getElementById('login-err').style.display = 'block';
+}
+function quickLogin(id, pw) {
+  document.getElementById('login-id').value = id;
+  document.getElementById('login-pw').value = pw;
+  loginSuccess(id);
+}
+function loginSuccess(id) {
+  currentUser = id;
+  const u = USERS[id];
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').classList.add('show');
+  document.getElementById('user-name').textContent = u.name + '（' + u.role + '）';
+  document.getElementById('user-avatar').textContent = u.name[0];
+  renderAll();
+  notify('✓ ようこそ、' + u.name + 'さん！');
+}
+function doLogout() {
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('app').classList.remove('show');
+  document.getElementById('login-err').style.display = 'none';
+  currentUser = null;
+  gMap = null; mapInitialized = false;
+}
+
+// ===== MAIN TAB SWITCH =====
+function switchMainTab(tab, el) {
+  activeMainTab = tab;
+  document.querySelectorAll('.main-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('main-location').style.display = tab === 'location' ? '' : 'none';
+  document.getElementById('main-owner').style.display = tab === 'owner' ? '' : 'none';
+  // サイドバー切替
+  document.getElementById('aside-location-section').style.display = tab === 'location' ? '' : 'none';
+  document.getElementById('aside-owner-ward-section').style.display = tab === 'location' ? '' : 'none';
+  if (tab === 'owner') renderOwnerTab();
+}
+
+// ===== VIEW SWITCH =====
+function switchView(name, el) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  if (el) el.classList.add('active');
+}
+
+// ===== FILTERS =====
+function filterMonth(val, el) {
+  activeMonth = val;
+  document.querySelectorAll('#month-filters .s-item').forEach(i => i.classList.remove('active'));
+  el.classList.add('active');
+  renderLocationList(); syncMarkers(); closeDrawer();
+}
+function filterLocationWard(val, el) {
+  activeLocationWard = val;
+  document.querySelectorAll('#location-ward-filters .s-item').forEach(i => i.classList.remove('active'));
+  el.classList.add('active');
+  renderLocationList(); syncMarkers(); closeDrawer();
+}
+function filterOwnerWard(val, el) {
+  activeOwnerWard = val;
+  document.querySelectorAll('#owner-ward-filters .s-item').forEach(i => i.classList.remove('active'));
+  el.classList.add('active');
+  const lbl = document.getElementById('owner-ward-active-label');
+  if (lbl) lbl.textContent = val === 'all' ? '' : val;
+  renderLocationList(); syncMarkers(); closeDrawer();
+}
+function filterP(p, el) {
+  activePri = p;
+  document.querySelectorAll('.s-sec .s-item').forEach(i => {
+    if (i.onclick && i.onclick.toString().includes('filterP')) i.classList.remove('active');
+  });
+  el.classList.add('active');
+  renderLocationList(); syncMarkers(); closeDrawer();
+}
+function filterUser(u, el) {
+  activeUser = u;
+  document.querySelectorAll('.s-sec .s-item').forEach(i => {
+    if (i.onclick && i.onclick.toString().includes('filterUser')) i.classList.remove('active');
+  });
+  el.classList.add('active');
+  renderLocationList(); syncMarkers(); closeDrawer();
+}
+function doSearch(val) {
+  renderLocationList(val.toLowerCase());
+  syncMarkers();
+}
+
+// ===== 所有者住所の表示ラベル（京都→区、他→県） =====
+function extractOwnerWardLabel(addr) {
+  if (!addr) return 'その他';
+  // 京都市内 → 区単位
+  const kyotoWard = addr.match(/京都市([^区]+区)/);
+  if (kyotoWard) return '京都市' + kyotoWard[1];
+  // 京都府（市外） → 京都府
+  if (addr.includes('京都府') || addr.startsWith('京都')) return '京都府（市外）';
+  // 他府県 → 県単位
+  const pref = addr.match(/^(北海道|東京都|大阪府|京都府|[^\s]{2,3}?[都道府県])/);
+  return pref ? pref[1] : 'その他';
+}
+
+// ===== アコーディオン制御 =====
+function toggleOwnerWardAccordion() {
+  const body = document.getElementById('owner-ward-body');
+  const arrow = document.getElementById('owner-ward-arrow');
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  arrow.classList.toggle('open', !isOpen);
+}
+
+// ===== 物件所在区を住所から抽出（京都市内→区単位） =====
+function extractWard(addr) {
+  if (!addr) return 'その他';
+  const m = addr.match(/京都市([^区]+区)/);
+  return m ? m[1] : (addr.match(/(.+?[区市町村])/)?.[1] || 'その他');
+}
+
+// ===== 月を日付から抽出 =====
+function extractMonth(date) {
+  if (!date) return 'その他';
+  // 「8月6日」「2024-08-06」「8/6」などに対応
+  const m = String(date).match(/(\d{1,2})月/) || String(date).match(/[-\/](\d{1,2})[-\/]/);
+  if (m) return m[1] + '月';
+  const d = new Date(date);
+  if (!isNaN(d)) return (d.getMonth()+1) + '月';
+  return String(date).substring(0,7) || 'その他';
+}
+
+// ===== 営業判定 =====
+function setJudge(id, judge) {
+  const prop = allProperties.find(p => p.id === id);
+  if (!prop) return;
+  prop.judge = judge; // 'ok' | 'ng-other' | 'ng-resident' | null
+  renderLocationList();
+  updateCounts();
+  if (activeMainTab === 'owner') renderOwnerTab();
+  const labels = { ok:'✅ 営業対象', 'ng-other':'❌ 他社売り出し中', 'ng-resident':'❌ 移住中' };
+  notify('判定を保存しました: ' + (labels[judge] || ''));
+}
+
+// ===== フィルター適用 =====
+function getFilteredProps(searchQ) {
+  return allProperties.filter(p => {
+    if (activeMonth !== 'all' && p.month !== activeMonth) return false;
+    if (activeLocationWard !== 'all' && p.locationWard !== activeLocationWard) return false;
+    if (activeOwnerWard !== 'all' && p.ownerWard !== activeOwnerWard) return false;
+    if (activePri !== 'all' && p.pri !== activePri) return false;
+    if (activeUser !== 'all' && p.user !== activeUser) return false;
+    if (searchQ) {
+      const txt = (p.num+p.addr+p.owner+p.type+p.date).toLowerCase();
+      if (!txt.includes(searchQ)) return false;
+    }
+    return true;
+  });
+}
+
+// ===== RENDER LOCATION LIST =====
+function renderLocationList(searchQ) {
+  const list = document.getElementById('plist');
+  const filtered = getFilteredProps(searchQ || '');
+  list.innerHTML = '';
+  document.getElementById('empty-list').style.display = filtered.length === 0 ? '' : 'none';
+
+  filtered.forEach(p => {
+    const judgeOk = p.judge === 'ok';
+    const judgeNgOther = p.judge === 'ng-other';
+    const judgeNgRes = p.judge === 'ng-resident';
+    const judgeNone = !p.judge;
+
+    const priClass = 'pri-' + p.pri;
+    const badgeClass = 'pb-' + p.pri;
+    const badgeText = PRI_LABELS[p.pri] || '';
+
+    let judgeStatusHtml = '';
+    if (judgeOk) judgeStatusHtml = '<span class="stag st-ok">✅ 営業対象</span>';
+    else if (judgeNgOther) judgeStatusHtml = '<span class="stag st-ng">❌ 他社売り出し中</span>';
+    else if (judgeNgRes) judgeStatusHtml = '<span class="stag st-ng">❌ 移住中</span>';
+    else judgeStatusHtml = '<span class="stag st-u">⬜ 未確認</span>';
+
+    const card = document.createElement('div');
+    card.className = 'pcard ' + priClass;
+    card.dataset.id = p.id;
+    card.innerHTML = `
+      <div class="card-inner"><div class="stripe"></div><div class="cbody">
+        <div class="ctop">
+          <span class="cnum">${p.num}</span>
+          <div class="ctitle">${p.addr}${p.type?' — '+p.type:''}</div>
+          <span class="pbadge ${badgeClass}">${badgeText}</span>
+        </div>
+        <div class="caddrs">
+          <div class="ablock"><div class="albl"><span class="adot adot-p"></span>物件所在地</div><div class="atext">${p.addr}</div></div>
+          <div class="ablock"><div class="albl"><span class="adot adot-o"></span>所有者住所</div><div class="atext">${p.owner||'—'}</div></div>
+        </div>
+        <div class="cmeta">
+          <span>📅 ${p.date}</span><span>📐 ${p.type}</span>
+          <span>👤 ${USERS[p.user]?.name||p.user}</span>
+          <span>📍 ${p.locationWard}</span>
+          ${judgeStatusHtml}
+        </div>
+        <div class="judge-row">
+          <span class="judge-lbl">物件確認：</span>
+          <button class="btn-judge ${judgeOk?'active-ok':''}" onclick="setJudge('${p.id}','ok')">✅ 営業対象</button>
+          <button class="btn-judge ${judgeNgOther?'active-ng':''}" onclick="setJudge('${p.id}','ng-other')">🚩 他社売り出し中</button>
+          <button class="btn-judge ${judgeNgRes?'active-other':''}" onclick="setJudge('${p.id}','ng-resident')">🏠 移住中</button>
+        </div>
+        <div class="cactions">
+          <button class="btn btn-p" onclick="toggleReport('${p.id}')">📸 現地報告</button>
+          <button class="btn btn-gh" onclick="showOnMap('${p.addr.replace(/'/g,"\\'")}','${p.num}','${p.pri}')">🗺️ 地図</button>
+        </div>
+      </div></div>
+      <div class="rpanel" id="rp-${p.id}"><div class="rinner">
+        <div class="rtitle">📋 現地訪問レポート — ${p.num}</div>
+        <div class="frow">
+          <div class="fg"><label class="flbl">訪問日</label><input type="date" class="fi"></div>
+          <div class="fg"><label class="flbl">担当者</label><select class="fsel">
+            ${Object.entries(USERS).map(([k,v])=>`<option value="${k}"${p.user===k?' selected':''}>${v.name}</option>`).join('')}
+          </select></div>
+        </div>
+        <div class="fg full" style="margin-top:7px"><label class="flbl">物件の状態</label>
+          <select class="fsel"><option>— 選択 —</option><option>良好（すぐ活用可能）</option><option>要修繕（軽微）</option><option>要修繕（大規模）</option><option>取り壊し必要</option></select></div>
+        <div class="fg full" style="margin-top:7px"><label class="flbl">現地メモ</label><textarea class="fta" placeholder="外観の状態、周辺環境など"></textarea></div>
+        <div class="fup" onclick="fakeUp(this)">📷 写真をアップロード</div>
+        <div class="subrow">
+          <button class="btn btn-gh" onclick="document.getElementById('rp-${p.id}').classList.remove('show')">閉じる</button>
+          <button class="btn btn-p" onclick="submitReport('${p.id}')">✓ 報告送信</button>
+        </div>
+      </div></div>`;
+    list.appendChild(card);
+  });
+}
+
+function toggleReport(id) {
+  document.getElementById('rp-' + id)?.classList.toggle('show');
+}
+function submitReport(id) {
+  document.getElementById('rp-' + id)?.classList.remove('show');
+  notify('✓ 現地報告を送信しました');
+}
+function fakeUp(el) {
+  el.textContent = '✓ 写真3枚追加済み';
+  el.style.borderColor = 'var(--g)'; el.style.color = 'var(--g)';
+}
+
+// ===== RENDER OWNER TAB =====
+function renderOwnerTab() {
+  const list = document.getElementById('owner-list');
+  const sel = document.getElementById('owner-month-filter').value;
+  // 営業対象のみ
+  let props = allProperties.filter(p => p.judge === 'ok');
+  if (sel !== 'all') props = props.filter(p => p.month === sel);
+
+  list.innerHTML = '';
+  document.getElementById('empty-owner').style.display = props.length === 0 ? '' : 'none';
+
+  // 所有者区でグループ化
+  const groups = {};
+  props.forEach(p => {
+    const ward = p.ownerWard || 'その他';
+    if (!groups[ward]) groups[ward] = [];
+    groups[ward].push(p);
+  });
+
+  const sortedWards = Object.keys(groups).sort();
+  sortedWards.forEach(ward => {
+    const items = groups[ward];
+    const grpEl = document.createElement('div');
+    grpEl.className = 'owner-group';
+    grpEl.innerHTML = `<div class="owner-group-title">📍 ${ward} <span class="owner-group-cnt">${items.length}件</span></div>`;
+    const plist = document.createElement('div');
+    plist.className = 'plist';
+    items.forEach(p => {
+      const card = document.createElement('div');
+      card.className = 'pcard pri-' + p.pri;
+      card.innerHTML = `
+        <div class="card-inner"><div class="stripe"></div><div class="cbody">
+          <div class="ctop">
+            <span class="cnum">${p.num}</span>
+            <div class="ctitle">${p.addr}${p.type?' — '+p.type:''}</div>
+            <span class="pbadge pb-${p.pri}">${PRI_LABELS[p.pri]||''}</span>
+          </div>
+          <div class="caddrs">
+            <div class="ablock"><div class="albl"><span class="adot adot-p"></span>物件所在地</div><div class="atext">${p.addr}</div></div>
+            <div class="ablock"><div class="albl"><span class="adot adot-o"></span>所有者住所</div><div class="atext">${p.owner||'—'}</div></div>
+          </div>
+          <div class="cmeta"><span>📅 ${p.date}</span><span>📐 ${p.type}</span><span>👤 ${USERS[p.user]?.name||p.user}</span><span class="stag st-ok">✅ 営業対象</span></div>
+          <div class="cactions">
+            <button class="btn btn-gh" onclick="showOnMap('${p.addr.replace(/'/g,"\\'")}','${p.num}','${p.pri}')">🗺️ 地図</button>
+          </div>
+        </div></div>`;
+      plist.appendChild(card);
+    });
+    grpEl.appendChild(plist);
+    list.appendChild(grpEl);
+  });
+}
+
+// ===== SIDEBAR FILTER BUILD =====
+function buildSidebarFilters() {
+  // 月一覧
+  const months = [...new Set(allProperties.map(p => p.month))].sort();
+  const mf = document.getElementById('month-filters');
+  mf.innerHTML = `<div class="s-item active" onclick="filterMonth('all',this)">📅 すべての月 <span class="scnt">${allProperties.length}</span></div>`;
+  months.forEach(m => {
+    const cnt = allProperties.filter(p => p.month === m).length;
+    const el = document.createElement('div');
+    el.className = 's-item';
+    el.innerHTML = `📅 ${m} <span class="scnt">${cnt}</span>`;
+    el.onclick = function(){ filterMonth(m, this); };
+    mf.appendChild(el);
+  });
+
+  // 物件所在区
+  const lWards = [...new Set(allProperties.map(p => p.locationWard))].sort();
+  const lf = document.getElementById('location-ward-filters');
+  lf.innerHTML = `<div class="s-item active" onclick="filterLocationWard('all',this)">📍 すべての区 <span class="scnt">${allProperties.length}</span></div>`;
+  lWards.forEach(w => {
+    const cnt = allProperties.filter(p => p.locationWard === w).length;
+    const el = document.createElement('div');
+    el.className = 's-item';
+    el.innerHTML = `<span class="pdot dot-w"></span>${w} <span class="scnt">${cnt}</span>`;
+    el.onclick = function(){ filterLocationWard(w, this); };
+    lf.appendChild(el);
+  });
+
+  // 所有者区（京都→区、他→県）
+  const oWards = [...new Set(allProperties.map(p => p.ownerWard))].sort((a,b) => {
+    // 京都市内を先に、他府県を後に
+    const aKyoto = a.startsWith('京都市');
+    const bKyoto = b.startsWith('京都市');
+    if (aKyoto && !bKyoto) return -1;
+    if (!aKyoto && bKyoto) return 1;
+    return a.localeCompare(b, 'ja');
+  });
+  const of_ = document.getElementById('owner-ward-filters');
+  of_.innerHTML = `<div class="s-item active" onclick="filterOwnerWard('all',this)">👤 すべて <span class="scnt">${allProperties.length}</span></div>`;
+  oWards.forEach(w => {
+    const cnt = allProperties.filter(p => p.ownerWard === w).length;
+    const el = document.createElement('div');
+    el.className = 's-item';
+    el.innerHTML = `<span class="pdot dot-w"></span>${w} <span class="scnt">${cnt}</span>`;
+    el.onclick = function(){ filterOwnerWard(w, this); };
+    of_.appendChild(el);
+  });
+
+  // 所有者月セレクト（所有者タブ用）
+  const omSel = document.getElementById('owner-month-filter');
+  omSel.innerHTML = '<option value="all">すべての月</option>';
+  months.forEach(m => { omSel.innerHTML += `<option value="${m}">${m}</option>`; });
+
+  updateCounts();
+}
+
+// ===== COUNT UPDATE =====
+function updateCounts() {
+  const total = allProperties.length;
+  const okCnt = allProperties.filter(p => p.judge === 'ok').length;
+  const unkCnt = allProperties.filter(p => !p.judge).length;
+  const ngCnt = allProperties.filter(p => p.judge && p.judge !== 'ok').length;
+  const rCnt = allProperties.filter(p => p.pri === 'r').length;
+  const gCnt = allProperties.filter(p => p.pri === 'g').length;
+  const yCnt = allProperties.filter(p => p.pri === 'y').length;
+  const wCnt = allProperties.filter(p => p.pri === 'w').length;
+
+  document.getElementById('hd-total').textContent = total;
+  document.getElementById('hd-ok').textContent = okCnt;
+  const unkEl = document.getElementById('hd-unk'); if(unkEl) unkEl.textContent = unkCnt;
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-ok').textContent = okCnt;
+  document.getElementById('stat-ng').textContent = ngCnt;
+  document.getElementById('stat-unk').textContent = unkCnt;
+  const cnt = (id, v) => { const el = document.getElementById(id); if(el) el.textContent = v; };
+  cnt('cnt-all', total); cnt('cnt-r', rCnt); cnt('cnt-g', gCnt); cnt('cnt-y', yCnt); cnt('cnt-w', wCnt);
+}
+
+function renderAll() {
+  buildSidebarFilters();
+  renderLocationList();
+  updateCounts();
+}
+
+// ===== GOOGLE MAPS =====
+let gMap = null, mapInitialized = false, geocoder = null, infoWindow = null;
+let pendingAddr = null;
+let mapsReady = false;
+function onMapsReady() {
+  mapsReady = true;
+  if (document.getElementById('view-map').classList.contains('active')) initMap();
+}
+
+function initMap() {
+  if (mapInitialized) { if(gMap) google.maps.event.trigger(gMap,'resize'); syncMarkers(); return; }
+  if (!mapsReady || typeof google === 'undefined') { setTimeout(initMap, 200); return; }
+  const container = document.getElementById('map-container');
+  document.getElementById('map-loading').style.display = 'none';
+  gMap = new google.maps.Map(container, {
+    center: { lat: 35.0116, lng: 135.7681 }, zoom: 14,
+    styles: DARK_STYLE, mapTypeControl: false, streetViewControl: false,
+    fullscreenControl: true, gestureHandling: 'greedy',
+  });
+  geocoder = new google.maps.Geocoder();
+  infoWindow = new google.maps.InfoWindow();
+  mapInitialized = true;
+  plotAll();
+  if (pendingAddr) { focusAddr(pendingAddr); pendingAddr = null; }
+}
+
+// 全物件をジオコードしてmarkerをpropertyに紐付け
+function plotAll() {
+  allProperties.forEach(p => {
+    if (p.marker) return; // 既存はスキップ
+    geocodePlot(p);
+  });
+}
+
+function geocodePlot(p) {
+  if (!geocoder) return;
+  const color = PRI_COLORS[p.pri] || '#6b7280';
+  geocoder.geocode({ address: p.addr, region: 'JP' }, (results, status) => {
+    if (status === 'OK' && results[0]) {
+      const marker = new google.maps.Marker({
+        position: results[0].geometry.location, map: gMap,
+        icon: { path: google.maps.SymbolPath.CIRCLE, scale: 9,
+          fillColor: color, fillOpacity: 1, strokeColor: '#fff', strokeWeight: 2 },
+        animation: google.maps.Animation.DROP,
+      });
+      const iw = `<div class="map-iw"><div class="map-iw-num">${p.num}</div><div class="map-iw-title">${p.addr}${p.type?' — '+p.type:''}</div><div class="map-iw-addr">📍 ${p.addr}</div><div class="map-iw-badge" style="background:${color}22;color:${color}">${PRI_LABELS[p.pri]||''}</div></div>`;
+      marker.addListener('click', () => { infoWindow.setContent(iw); infoWindow.open(gMap, marker); });
+      p.marker = marker; // propertyにmarkerを紐付け
+      syncMarkers();
+    }
+  });
+}
+
+// フィルターに合わせてマーカーの表示/非表示を切替
+function syncMarkers() {
+  if (!mapInitialized) return;
+  const filtered = getFilteredProps();
+  const visibleIds = new Set(filtered.map(p => p.id));
+  let shown = 0;
+  allProperties.forEach(p => {
+    if (!p.marker) return;
+    const visible = visibleIds.has(p.id);
+    p.marker.setMap(visible ? gMap : null);
+    if (visible) shown++;
+  });
+  document.getElementById('map-count').textContent = '📍 ' + shown + '件';
+}
+
+function focusAddr(addr) {
+  if (!geocoder || !gMap) return;
+  geocoder.geocode({ address: addr, region: 'JP' }, (results, status) => {
+    if (status === 'OK' && results[0]) { gMap.setCenter(results[0].geometry.location); gMap.setZoom(17); }
+  });
+}
+
+function showOnMap(addr, num, pri) {
+  switchMainTab('location', document.querySelectorAll('.main-tab')[0]);
+  switchView('map', document.querySelectorAll('.tab')[1]);
+  if (!mapInitialized) { pendingAddr = addr; initMap(); return; }
+  focusAddr(addr);
+  notify('🗺️ ' + num + ' を地図で表示中');
+}
+
+// ===== EXCEL IMPORT =====
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('drag');
+  if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+}
+
+function handleFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const raw = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+      const KNOWN = ['受付番号','NO','番号','所在地','物件住所','所有者住所','種別','日付','受付日','氏名','備考'];
+      let headerRow = 0;
+      for (let i = 0; i < Math.min(5, raw.length); i++) {
+        if (KNOWN.some(h => raw[i].join('').includes(h))) { headerRow = i; break; }
+      }
+      const json = XLSX.utils.sheet_to_json(ws, { defval: '', range: headerRow });
+      showPreview(json, file.name);
+    } catch(err) { notify('⚠️ ファイルの読み込みに失敗しました'); }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function showPreview(data, filename) {
+  importData = data;
+  if (!data.length) { notify('⚠️ データが見つかりませんでした'); return; }
+  document.getElementById('preview-title').textContent = '✓ ' + filename + ' — ' + data.length + '件を検出しました';
+  document.getElementById('import-preview').style.display = 'block';
+  const keys = Object.keys(data[0]);
+  let html = '<thead><tr>' + keys.map(k=>'<th>'+k+'</th>').join('') + '</tr></thead><tbody>';
+  data.slice(0,5).forEach(row => { html += '<tr>' + keys.map(k=>'<td>'+(row[k]||'—')+'</td>').join('') + '</tr>'; });
+  if (data.length > 5) html += '<tr><td colspan="'+keys.length+'" style="text-align:center;color:var(--muted)">...他 '+(data.length-5)+' 件</td></tr>';
+  document.getElementById('preview-table').innerHTML = html + '</tbody>';
+  notify('📊 ' + data.length + '件のデータを読み込みました');
+}
+
+function cancelImport() { document.getElementById('import-preview').style.display='none'; importData=[]; }
+
+function confirmImport() {
+  if (!importData.length) return;
+  let added = 0;
+
+  importData.forEach((row, i) => {
+    const num   = row['受付番号'] || row['NO'] || row['番号'] || ('新規'+(i+1));
+    const addr  = row['所在地']   || row['物件住所'] || row['所在地（物件）'] || '';
+    const owner = row['所有者住所'] || row['所有者'] || '';
+    const type  = row['種別'] || '';
+    const date  = row['日付'] || row['受付日'] || '';
+    if (!addr) return;
+
+    let pri = 'w';
+    if      (FAR.some(p  => owner.includes(p))) pri = 'r';
+    else if (NEAR.some(p => owner.includes(p))) pri = 'g';
+    else if (owner.includes('京都') && addr !== owner) pri = 'y';
+
+    const id = 'p' + Date.now() + '_' + i;
+    allProperties.push({
+      id, num: String(num), addr, owner, type, date,
+      pri, user: currentUser || 'kondo',
+      judge: null,
+      month: extractMonth(date),
+      locationWard: extractWard(addr),
+      ownerWard: extractOwnerWardLabel(owner),
+    });
+    added++;
+  });
+
+  cancelImport();
+  renderAll();
+
+  // マップが初期化済みなら新しい物件もプロット
+  if (mapInitialized && gMap && geocoder) {
+    const newProps = allProperties.slice(-added);
+    newProps.forEach(p => geocodePlot(p));
+  }
+
+  notify('✓ ' + added + '件をインポートしました（月・区を自動取得）');
+  switchView('list', document.querySelectorAll('.tab')[0]);
+}
+
+function notify(msg) {
+  const el = document.getElementById('notif');
+  el.textContent = msg; el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// ===== DRAWER =====
+function toggleDrawer() {
+  const aside = document.querySelector('aside');
+  const overlay = document.getElementById('drawer-overlay');
+  const isOpen = aside.classList.contains('open');
+  aside.classList.toggle('open', !isOpen);
+  overlay.classList.toggle('show', !isOpen);
+}
+function closeDrawer() {
+  document.querySelector('aside').classList.remove('open');
+  document.getElementById('drawer-overlay').classList.remove('show');
+}
+</script>
+
+<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDFPPC8xbnwLR8CROqibWKfbn9RXc5ll_4&language=ja&region=JP&callback=onMapsReady"></script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/service-worker.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
